@@ -10,7 +10,7 @@ CONTENTS="$APP_PATH/Contents"
 MACOS="$CONTENTS/MacOS"
 RESOURCES="$CONTENTS/Resources"
 BUNDLE_ID="com.mirror.app"
-VERSION="1.0.0"
+VERSION="1.1.0"
 BUILD_NUM="1"
 
 echo "==> Cleaning"
@@ -75,6 +75,10 @@ cat > "$CONTENTS/Info.plist" <<EOF
     <string>Mirror needs screen recording permission to send the current screen to your AI chat.</string>
     <key>NSAppleEventsUsageDescription</key>
     <string>Mirror needs to send keystrokes to paste screenshots into other apps.</string>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>Mirror uses your microphone for voice input — speak your question instead of typing.</string>
+    <key>NSSpeechRecognitionUsageDescription</key>
+    <string>Mirror uses on-device speech recognition to convert your voice to text. Audio never leaves your machine.</string>
 </dict>
 </plist>
 EOF

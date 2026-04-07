@@ -12,3 +12,6 @@ DerivedData/
 
 # vercel
 website/.vercel
+
+# secrets
+/.secrets

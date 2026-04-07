@@ -10,6 +10,7 @@ final class ChatStore: ObservableObject {
     @Published var currentModel: AnthropicModel
     @Published var isStreaming: Bool = false
     @Published var error: String?
+    @Published var currentSessionId: UUID?
 
     private init() {
         if let saved = UserDefaults.standard.string(forKey: "mirror.model"),
@@ -23,6 +24,21 @@ final class ChatStore: ObservableObject {
     func setModel(_ model: AnthropicModel) {
         currentModel = model
         UserDefaults.standard.set(model.rawValue, forKey: "mirror.model")
+    }
+
+    func newChat() {
+        messages.removeAll()
+        currentSessionId = nil
+        error = nil
+    }
+
+    func loadSession(_ session: ChatSession) {
+        currentSessionId = session.id
+        messages = session.toRuntimeMessages()
+        error = nil
+        if let model = AnthropicModel(rawValue: session.modelRawValue) {
+            currentModel = model
+        }
     }
 
     func send(text: String) {
@@ -53,19 +69,15 @@ final class ChatStore: ObservableObject {
             }
 
             await MainActor.run {
-                // Snapshot history BEFORE adding new messages
                 let history = self.messages
 
-                // Add user message
                 let userMessage = ChatMessage(role: .user, text: trimmed, image: capturedImage)
                 self.messages.append(userMessage)
 
-                // Add streaming assistant placeholder
                 let assistantMessage = ChatMessage(role: .assistant, text: "", isStreaming: true)
                 self.messages.append(assistantMessage)
                 let assistantId = assistantMessage.id
 
-                // Stream
                 let client = AnthropicClient(apiKey: apiKey, model: self.currentModel)
                 client.streamMessage(
                     userText: trimmed,
@@ -75,7 +87,6 @@ final class ChatStore: ObservableObject {
                         guard let self = self else { return }
                         if let idx = self.messages.firstIndex(where: { $0.id == assistantId }) {
                             self.messages[idx].text += textDelta
-                            // Force publish
                             self.objectWillChange.send()
                         }
                     },
@@ -87,6 +98,8 @@ final class ChatStore: ObservableObject {
                         self.isStreaming = false
                         if case .failure(let err) = result {
                             self.error = err.localizedDescription
+                        } else {
+                            self.persistCurrentSession()
                         }
                     }
                 )
@@ -97,5 +110,57 @@ final class ChatStore: ObservableObject {
     func clear() {
         messages.removeAll()
         error = nil
+    }
+
+    private func persistCurrentSession() {
+        guard !messages.isEmpty else { return }
+
+        let sessionId = currentSessionId ?? UUID()
+        if currentSessionId == nil {
+            currentSessionId = sessionId
+        }
+
+        let title = generateTitle()
+        let createdAt = SessionStore.shared.session(withId: sessionId)?.createdAt ?? Date()
+
+        let persistedMessages = messages.map { msg -> PersistedMessage in
+            var imageData: Data?
+            if let img = msg.image,
+               let tiff = img.tiffRepresentation,
+               let bitmap = NSBitmapImageRep(data: tiff) {
+                imageData = bitmap.representation(using: .png, properties: [:])
+            }
+            return PersistedMessage(
+                id: msg.id,
+                role: msg.role == .user ? "user" : "assistant",
+                text: msg.text,
+                imageData: imageData,
+                timestamp: msg.timestamp
+            )
+        }
+
+        let session = ChatSession(
+            id: sessionId,
+            title: title,
+            createdAt: createdAt,
+            updatedAt: Date(),
+            messages: persistedMessages,
+            modelRawValue: currentModel.rawValue
+        )
+
+        SessionStore.shared.save(session)
+    }
+
+    private func generateTitle() -> String {
+        if let firstUser = messages.first(where: { $0.role == .user }) {
+            let trimmed = firstUser.text.trimmingCharacters(in: .whitespacesAndNewlines)
+            let oneLine = trimmed.replacingOccurrences(of: "\n", with: " ")
+            if oneLine.count <= 40 {
+                return oneLine
+            } else {
+                return String(oneLine.prefix(40)) + "…"
+            }
+        }
+        return "untitled"
     }
 }

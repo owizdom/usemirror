@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>mirror pro — pricing</title>
+    <meta name="description" content="upgrade mirror to pro: voice, unlimited history, smart context detection.">
+
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect x='5' y='5' width='90' height='90' rx='20' fill='%23131320'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='system-ui'>👁</text></svg>">
+
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --black: #0a0a0a;
+            --gray-text: #6b6b6b;
+            --gray-dim: #999999;
+            --gray-card-bg: #fafafa;
+            --gray-card-border: #ececec;
+            --accent: #4f46e5;
+        }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", system-ui, sans-serif;
+            background: #ffffff;
+            color: var(--black);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            line-height: 1.5;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 980px;
+            margin: 0 auto;
+            padding: 90px 24px 60px;
+        }
+
+        .label {
+            text-align: center;
+            color: var(--gray-text);
+            font-size: 13px;
+            font-weight: 500;
+            letter-spacing: 0.18em;
+            text-transform: uppercase;
+            margin-bottom: 24px;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: clamp(40px, 6vw, 64px);
+            font-weight: 900;
+            line-height: 1.05;
+            letter-spacing: -0.03em;
+            margin-bottom: 18px;
+        }
+
+        .subhead {
+            text-align: center;
+            color: var(--gray-text);
+            font-size: 17px;
+            line-height: 1.55;
+            max-width: 580px;
+            margin: 0 auto 60px;
+        }
+
+        .plans {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .plan {
+            background: #ffffff;
+            border: 1.5px solid var(--gray-card-border);
+            border-radius: 18px;
+            padding: 30px 28px;
+            position: relative;
+        }
+
+        .plan.featured {
+            border-color: var(--black);
+            border-width: 2px;
+            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.07);
+        }
+
+        .featured-badge {
+            position: absolute;
+            top: -11px;
+            left: 28px;
+            background: var(--black);
+            color: #fff;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+            padding: 5px 11px;
+            border-radius: 7px;
+        }
+
+        .plan-name {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .plan-tagline {
+            font-size: 12px;
+            color: var(--gray-text);
+            margin-bottom: 22px;
+        }
+
+        .plan-price {
+            font-size: 38px;
+            font-weight: 900;
+            letter-spacing: -0.025em;
+            margin-bottom: 4px;
+        }
+
+        .plan-price .unit {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--gray-text);
+        }
+
+        .plan-billing {
+            font-size: 11px;
+            color: var(--gray-dim);
+            margin-bottom: 22px;
+        }
+
+        ul.features {
+            list-style: none;
+            margin-bottom: 24px;
+        }
+
+        ul.features li {
+            font-size: 13px;
+            line-height: 1.7;
+            color: var(--gray-text);
+            padding-left: 22px;
+            position: relative;
+        }
+
+        ul.features li::before {
+            content: "✓";
+            position: absolute;
+            left: 0;
+            color: var(--black);
+            font-weight: 700;
+        }
+
+        ul.features li.locked::before {
+            content: "✕";
+            color: #cccccc;
+        }
+
+        ul.features li.locked {
+            color: var(--gray-dim);
+        }
+
+        .cta {
+            display: block;
+            width: 100%;
+            text-align: center;
+            padding: 13px 20px;
+            background: var(--black);
+            color: #ffffff;
+            border-radius: 11px;
+            font-size: 14px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: transform 0.18s ease, box-shadow 0.18s ease;
+            border: none;
+            cursor: pointer;
+        }
+
+        .cta:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+        }
+
+        .cta.outline {
+            background: #ffffff;
+            color: var(--black);
+            border: 1.5px solid var(--gray-card-border);
+        }
+
+        .cta.outline:hover {
+            border-color: var(--black);
+        }
+
+        .note {
+            text-align: center;
+            margin-top: 50px;
+            color: var(--gray-dim);
+            font-size: 12px;
+            max-width: 540px;
+            margin-left: auto;
+            margin-right: auto;
+            line-height: 1.6;
+        }
+
+        .note a { color: var(--gray-text); }
+
+        @media (max-width: 720px) {
+            .plans { grid-template-columns: 1fr; }
+            .container { padding: 60px 18px 40px; }
+        }
+
+        footer {
+            text-align: center;
+            color: #b8b8b8;
+            font-size: 12px;
+            padding: 30px 20px 50px;
+        }
+
+        footer a { color: #888; text-decoration: none; }
+        footer a:hover { color: var(--black); }
+    </style>
+</head>
+<body>
+    <main class="container">
+        <div class="label">MIRROR PRO</div>
+        <h1>support the build.<br>unlock the power features.</h1>
+        <p class="subhead">mirror is free forever for the core experience. upgrade to pro for voice, unlimited history, smart context detection, and everything we ship next.</p>
+
+        <div class="plans">
+            <div class="plan">
+                <div class="plan-name">free</div>
+                <div class="plan-tagline">the daily-driver experience</div>
+
+                <div class="plan-price">$0</div>
+                <div class="plan-billing">forever, no signup</div>
+
+                <ul class="features">
+                    <li>screen capture with every message</li>
+                    <li>claude sonnet, opus, haiku (BYOK)</li>
+                    <li>⇧⌘M global hotkey</li>
+                    <li>⇧⌘⏎ smart paste anywhere</li>
+                    <li>5 saved chat sessions</li>
+                    <li class="locked">voice input</li>
+                    <li class="locked">unlimited history</li>
+                    <li class="locked">smart context detection</li>
+                </ul>
+
+                <a href="https://github.com/owizdom/usemirror/releases/latest/download/Mirror.dmg" class="cta outline">download free</a>
+            </div>
+
+            <div class="plan featured">
+                <div class="featured-badge">support the build</div>
+                <div class="plan-name">pro</div>
+                <div class="plan-tagline">unlock everything</div>
+
+                <div class="plan-price">$5 <span class="unit">/month</span></div>
+                <div class="plan-billing">or $39/year · cancel anytime</div>
+
+                <ul class="features">
+                    <li>everything in free</li>
+                    <li><strong>voice input</strong> — talk, mirror types</li>
+                    <li><strong>unlimited chat history</strong></li>
+                    <li><strong>smart context detection</strong></li>
+                    <li>multi-display capture</li>
+                    <li>early access to all new features</li>
+                    <li>support a solo dev shipping fast</li>
+                    <li>tip-jar vibes, real product</li>
+                </ul>
+
+                <a href="mailto:hi@usemirror.app?subject=mirror%20pro%20license&body=hi%20—%20i%20want%20to%20buy%20a%20mirror%20pro%20license.%20please%20send%20me%20payment%20instructions." class="cta">buy a license →</a>
+            </div>
+        </div>
+
+        <p class="note">
+            payment is currently handled manually while we wire up <a href="https://www.redotpay.com/redotpay-connect">RedotPay Connect</a> for automated stablecoin checkout. email us → we email you a license key in &lt; 24h. no signup, no account, no credit card processor — pay how you want.
+        </p>
+    </main>
+
+    <footer>
+        <a href="/">← back to mirror</a>  ·  <a href="https://github.com/owizdom/usemirror">github</a>
+    </footer>
+</body>
+</html>

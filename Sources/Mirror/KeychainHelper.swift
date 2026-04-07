@@ -4,6 +4,7 @@ import Security
 enum KeychainHelper {
     private static let service = "com.mirror.app"
     private static let apiKeyAccount = "anthropic-api-key"
+    private static let licenseAccount = "mirror-license-key"
 
     static func setAPIKey(_ key: String) {
         save(account: apiKeyAccount, value: key)
@@ -15,6 +16,18 @@ enum KeychainHelper {
 
     static func deleteAPIKey() {
         delete(account: apiKeyAccount)
+    }
+
+    static func setLicenseKey(_ key: String) {
+        save(account: licenseAccount, value: key)
+    }
+
+    static func getLicenseKey() -> String? {
+        load(account: licenseAccount)
+    }
+
+    static func deleteLicenseKey() {
+        delete(account: licenseAccount)
     }
 
     private static func save(account: String, value: String) {

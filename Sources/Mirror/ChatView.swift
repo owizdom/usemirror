@@ -3,8 +3,21 @@ import AppKit
 
 struct ChatView: View {
     @ObservedObject private var store = ChatStore.shared
+    @ObservedObject private var sessionStore = SessionStore.shared
+    @ObservedObject private var voice = VoiceRecorder.shared
+    @ObservedObject private var context = ContextDetector.shared
+    @ObservedObject private var license = LicenseManager.shared
+
     @State private var inputText: String = ""
     @FocusState private var isInputFocused: Bool
+
+    private var visibleSessions: [ChatSession] {
+        if license.isPro {
+            return Array(sessionStore.sessions.prefix(50))
+        } else {
+            return Array(sessionStore.sessions.prefix(LicenseManager.FreeLimit.maxSessions))
+        }
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -22,47 +35,103 @@ struct ChatView: View {
     private var header: some View {
         HStack(spacing: 8) {
             Circle()
-                .fill(store.isStreaming ? Color.green : Color.secondary.opacity(0.4))
+                .fill(headerStatusColor)
                 .frame(width: 7, height: 7)
             Text("mirror")
                 .font(.system(size: 13, weight: .semibold))
             Text("· \(store.currentModel.displayName)")
                 .font(.system(size: 11))
                 .foregroundStyle(.tertiary)
+            if context.current.isAIReady {
+                Text("· \(context.current.rawValue)")
+                    .font(.system(size: 10))
+                    .foregroundStyle(.tertiary)
+            }
             Spacer()
 
-            Menu {
-                Section {
-                    ForEach(AnthropicModel.allCases) { model in
-                        Button(store.currentModel == model ? "✓  \(model.displayName)" : "    \(model.displayName)") {
-                            store.setModel(model)
-                        }
-                    }
-                }
-                Divider()
-                Button("clear chat") {
-                    store.clear()
-                }
-                Button("change api key…") {
-                    KeychainHelper.deleteAPIKey()
-                    UserDefaults.standard.set(false, forKey: "mirror.didOnboard")
-                    OnboardingWindowController.shared.show {}
-                }
-                Divider()
-                Button("quit mirror") {
-                    NSApplication.shared.terminate(nil)
-                }
-            } label: {
-                Image(systemName: "ellipsis.circle")
-                    .font(.system(size: 12))
-                    .foregroundStyle(.secondary)
-            }
-            .menuStyle(.borderlessButton)
-            .menuIndicator(.hidden)
-            .fixedSize()
+            historyMenu
+            settingsMenu
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
+    }
+
+    private var headerStatusColor: Color {
+        if store.isStreaming { return .green }
+        if context.current.isAIReady { return Color.accentColor }
+        return Color.secondary.opacity(0.4)
+    }
+
+    private var historyMenu: some View {
+        Menu {
+            Button {
+                store.newChat()
+            } label: {
+                Label("new chat", systemImage: "plus")
+            }
+            Divider()
+            if visibleSessions.isEmpty {
+                Text("no past chats")
+            } else {
+                ForEach(visibleSessions) { session in
+                    Button(session.title) {
+                        store.loadSession(session)
+                    }
+                }
+                Divider()
+                if !license.isPro && sessionStore.sessions.count > LicenseManager.FreeLimit.maxSessions {
+                    Button("upgrade for unlimited history (\(sessionStore.sessions.count) total)") {
+                        LicenseWindowController.shared.show()
+                    }
+                }
+                Button("clear all history") {
+                    sessionStore.clearAll()
+                }
+            }
+        } label: {
+            Image(systemName: "clock.arrow.circlepath")
+                .font(.system(size: 12))
+                .foregroundStyle(.secondary)
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+    }
+
+    private var settingsMenu: some View {
+        Menu {
+            Section {
+                ForEach(AnthropicModel.allCases) { model in
+                    Button(store.currentModel == model ? "✓  \(model.displayName)" : "    \(model.displayName)") {
+                        store.setModel(model)
+                    }
+                }
+            }
+            Divider()
+            Button(license.isPro ? "✦ mirror pro" : "upgrade to pro…") {
+                LicenseWindowController.shared.show()
+            }
+            Divider()
+            Button("clear current chat") {
+                store.clear()
+            }
+            Button("change api key…") {
+                KeychainHelper.deleteAPIKey()
+                UserDefaults.standard.set(false, forKey: "mirror.didOnboard")
+                OnboardingWindowController.shared.show {}
+            }
+            Divider()
+            Button("quit mirror") {
+                NSApplication.shared.terminate(nil)
+            }
+        } label: {
+            Image(systemName: "ellipsis.circle")
+                .font(.system(size: 12))
+                .foregroundStyle(.secondary)
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
     }
 
     // MARK: - Messages
@@ -126,7 +195,9 @@ struct ChatView: View {
 
     private var inputBar: some View {
         HStack(alignment: .bottom, spacing: 8) {
-            TextField("ask anything…", text: $inputText, axis: .vertical)
+            micButton
+
+            TextField(voice.isRecording ? "listening…" : "ask anything…", text: $inputText, axis: .vertical)
                 .textFieldStyle(.plain)
                 .font(.system(size: 13))
                 .lineLimit(1...5)
@@ -142,7 +213,7 @@ struct ChatView: View {
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: 10)
-                        .stroke(.gray.opacity(0.18), lineWidth: 0.5)
+                        .stroke(voice.isRecording ? Color.red.opacity(0.6) : .gray.opacity(0.18), lineWidth: voice.isRecording ? 1.0 : 0.5)
                 )
 
             Button {
@@ -164,6 +235,64 @@ struct ChatView: View {
         }
     }
 
+    private var micButton: some View {
+        Button {
+            toggleVoice()
+        } label: {
+            ZStack(alignment: .topTrailing) {
+                Image(systemName: voice.isRecording ? "mic.fill" : "mic")
+                    .font(.system(size: 16))
+                    .foregroundStyle(voice.isRecording ? .red : .secondary)
+                    .frame(width: 28, height: 28)
+                    .background(
+                        Circle().fill(voice.isRecording ? Color.red.opacity(0.12) : Color.gray.opacity(0.10))
+                    )
+                if !license.isPro {
+                    Image(systemName: "lock.fill")
+                        .font(.system(size: 8, weight: .bold))
+                        .foregroundStyle(.white)
+                        .padding(2)
+                        .background(Circle().fill(Color.accentColor))
+                        .offset(x: 4, y: -4)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .help(license.isPro ? "voice input" : "voice is a pro feature")
+    }
+
+    private func toggleVoice() {
+        // Pro gate
+        if !license.isPro {
+            LicenseWindowController.shared.show()
+            return
+        }
+
+        if voice.isRecording {
+            let final = voice.stopRecording()
+            if !final.isEmpty {
+                inputText = final
+            }
+            isInputFocused = true
+        } else {
+            if !voice.permissionGranted {
+                voice.requestPermission { granted in
+                    if granted {
+                        startRecording()
+                    }
+                }
+            } else {
+                startRecording()
+            }
+        }
+    }
+
+    private func startRecording() {
+        voice.startRecording { transcript in
+            self.inputText = transcript
+        }
+    }
+
     private var canSend: Bool {
         !inputText.trimmingCharacters(in: .whitespaces).isEmpty && !store.isStreaming
     }
@@ -171,6 +300,9 @@ struct ChatView: View {
     private func sendMessage() {
         let text = inputText.trimmingCharacters(in: .whitespaces)
         guard !text.isEmpty, !store.isStreaming else { return }
+        if voice.isRecording {
+            _ = voice.stopRecording()
+        }
         store.send(text: text)
         inputText = ""
     }
@@ -306,13 +438,11 @@ struct MarkdownText: View {
         for line in lines {
             if line.hasPrefix("```") {
                 if inCode {
-                    // Closing the code block
                     chunks.append(.code(currentCode, currentLang))
                     currentCode = ""
                     currentLang = ""
                     inCode = false
                 } else {
-                    // Opening a code block — flush text
                     if !currentText.isEmpty {
                         chunks.append(.text(currentText))
                         currentText = ""
