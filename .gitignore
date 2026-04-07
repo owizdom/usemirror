@@ -1,0 +1,14 @@
+.DS_Store
+/.build
+/Packages
+xcuserdata/
+DerivedData/
+.swiftpm/
+.netrc
+
+# build artifacts
+/dist
+*.icns
+
+# vercel
+website/.vercel
